@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Also run the tests on GitHub's macOS runners (often cancelled for lack of capacity)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +30,8 @@ jobs:
       - run: ruff check .
       - run: mypy --strict
 
+  # macOS only by hand: GitHub rarely has a macOS runner free and emails a failure
+  # for each job it cancels. See DECISIONS.md.
   tests:
     name: Pytest (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -32,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.macos && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     env:
       HYPOTHESIS_PROFILE: ci
     steps:
